@@ -1,5 +1,5 @@
-# Manual only. Nothing is published until someone enables GitHub Pages (source:
-# GitHub Actions) and runs this workflow.
+# Manual only: a push never publishes. Needs GitHub Pages with the source set to
+# GitHub Actions.
 name: deploy-pages
 
 on:

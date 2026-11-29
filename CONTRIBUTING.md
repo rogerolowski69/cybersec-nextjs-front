@@ -12,7 +12,7 @@ slug: same-as-the-file-name
 description: One or two sentences, 30 to 240 characters.
 publishedAt: "2026-11-28"
 updatedAt: "2026-12-02" # optional, not before publishedAt
-author: Site author
+author: rogerolowski69
 category: devsecops # see src/config/taxonomy.ts
 tags: [containers, hardening] # 1 to 8
 status: planned # concept, planned, in-progress, demonstration, complete, archived

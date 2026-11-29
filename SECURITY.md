@@ -6,8 +6,9 @@ Report vulnerabilities privately through GitHub: open the repository's security
 advisories page and choose **Report a vulnerability**:
 <https://github.com/rogerolowski69/cybersec-nextjs-front/security/advisories>
 
-The owner must switch this on after publishing the repository: **Settings →
-Advanced Security → Private vulnerability reporting → Enable**.
+Private vulnerability reporting is enabled for this repository (2026-11-29). A
+GitHub account is needed. A copy of this project must enable it itself:
+**Settings → Advanced Security → Private vulnerability reporting → Enable**.
 
 Do not open a public issue containing exploit details. Reports are handled on a
 best-effort basis. There is no paid bounty.

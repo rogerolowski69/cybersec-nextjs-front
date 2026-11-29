@@ -56,3 +56,7 @@ Nothing is deployed externally.
 
 All phases were carried out. Changes from the plan are recorded in the
 [decision records](adr/README.md); measured results are in [reports](reports/).
+
+The statements above describe the project at planning time. Later on 2026-11-29,
+at the owner's request, it was committed, pushed to GitHub and deployed to GitHub
+Pages.

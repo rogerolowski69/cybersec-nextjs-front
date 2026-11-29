@@ -21,6 +21,13 @@ the standard profile also sends HSTS and `upgrade-insecure-requests`.
 
 ## GitHub Pages
 
+This is the live profile: <https://rogerolowski69.github.io/cybersec-nextjs-front/>.
+`deploy-pages` first succeeded on 2026-11-29. To publish again, run it from the
+Actions tab; a push alone does not deploy. **Rollback:** revert the commit on
+`main` and run the workflow again.
+
+Setup, done once:
+
 1. Repository settings → Pages → Source: **GitHub Actions**.
 2. Optionally set repository variables `SITE_NAME`, `SITE_AUTHOR`,
    `SITE_CONTACT_EMAIL`, `SITE_SECURITY_EMAIL`, `SITE_GITHUB_URL`,
@@ -30,8 +37,10 @@ the standard profile also sends HSTS and `upgrade-insecure-requests`.
 
 Limitation: GitHub Pages cannot set custom headers. Visitors get the per-page
 `<meta>` script policy, but **no** `frame-ancestors`, `X-Frame-Options`,
-`nosniff`, `Referrer-Policy` or `Permissions-Policy`. HTTPS enforcement is a Pages
-setting. Put a CDN or proxy in front if those headers matter.
+`nosniff`, `Referrer-Policy` or `Permissions-Policy`. The live site does receive
+HSTS (`max-age=31556952`) and `Cache-Control: max-age=600` from GitHub. HTTPS
+enforcement is a Pages setting and is on. Put a CDN or proxy in front if the
+missing headers matter.
 
 On a project site, `security.txt` sits under the repository path, not at the
 origin root where RFC 9116 expects it.
@@ -99,8 +108,8 @@ podman run -d --name portfolio --read-only \
 `--format docker` keeps the `HEALTHCHECK`; the OCI format drops it.
 
 **Docker:** the same files work with `docker build` (omit `--format`) and
-`docker run`. Only Podman was exercised locally; the CI workflow builds with
-Docker but has not run yet.
+`docker run`. [CI](https://github.com/rogerolowski69/cybersec-nextjs-front/actions/runs/46238122104) built both images
+with Docker and smoke tested the hardened static one. Local testing used Podman.
 
 **Rollback:** tag every release. Retag the previous image as `:static` (or
 `:standalone`) and restart the unit.
@@ -136,6 +145,9 @@ shipped HSTS value has no `includeSubDomains` or `preload`; add them only after
 checking every subdomain, because they are hard to reverse.
 
 ## After any deployment
+
+For hosts that send the configured headers (the security project fails on GitHub
+Pages, which cannot send them, and expects a site at the domain root):
 
 ```bash
 curl -sI https://example.org/ | grep -i -E 'content-security|strict-transport|cache-control'

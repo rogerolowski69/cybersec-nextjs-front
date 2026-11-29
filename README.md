@@ -6,8 +6,9 @@ TypeScript, MDX content validated at build time, no database, no trackers.
 
 The default brand is "Algorithm Forge"; rename it with `SITE_NAME`.
 
-**Status:** built and tested locally. Not deployed. The articles are labelled
-demonstration content and report no completed research.
+**Live:** <https://rogerolowski69.github.io/cybersec-nextjs-front/> (GitHub Pages, first
+deployed 2026-11-29). The articles are labelled demonstration content and report
+no completed research.
 
 ## Requirements (Linux)
 
@@ -62,25 +63,39 @@ pnpm dev                                # http://localhost:3000, drafts included
 Performance tests expect a build made with `SITE_URL=http://127.0.0.1:4173`
 (`just perf` does this).
 
-## Configure before publishing
+## Publish an update
+
+A push to `main` runs CI but does not deploy. Publish by running the
+`deploy-pages` workflow from the Actions tab, or:
+
+```bash
+gh workflow run deploy-pages.yml
+```
+
+If `GITHUB_TOKEN` or `GH_TOKEN` is set, `gh` uses it instead of your saved login.
+Changing workflow files needs the `workflow` scope.
+
+## Configuration
 
 Defaults for the author (`rogerolowski69`), GitHub profile and security
 reporting page are in `src/config/site.ts`. Override any of them with the
 variables in `.env.example`, in `.env.local` locally or in CI. All are
-build-time and public.
+build-time and public. Each publication also names its `author` in frontmatter.
 
-1. Create the public GitHub repository `cybersec-nextjs-front`, then enable
-   private vulnerability reporting ([SECURITY.md](SECURITY.md)). With another
-   name, change the address in `src/config/site.ts` and `SECURITY.md`.
+No email address is published. `SITE_CONTACT_EMAIL` and `SITE_SECURITY_EMAIL`
+add one.
+
+To run your own copy:
+
+1. Create a public repository, change the profile and repository in
+   `src/config/site.ts` and `SECURITY.md`, and enable private vulnerability
+   reporting ([SECURITY.md](SECURITY.md)).
 2. For GitHub Pages, set the Pages source to GitHub Actions and run
    `deploy-pages`; it supplies `SITE_URL` and `BASE_PATH`. Elsewhere, set
    `SITE_URL`, or canonical links, the sitemap and the feed point at
    `http://localhost:3000`.
-3. Review the About page, timeline (`src/config/timeline.ts`), toolbox and the
+3. Replace the About page, timeline (`src/config/timeline.ts`), toolbox and the
    demonstration articles.
-
-No email address is published. `SITE_CONTACT_EMAIL` and `SITE_SECURITY_EMAIL`
-add one.
 
 ## Licence
 
