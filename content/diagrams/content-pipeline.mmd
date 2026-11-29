@@ -1,0 +1,6 @@
+flowchart LR
+  M[MDX files] --> V[Schema and link checks]
+  V --> T[Typed manifest]
+  V --> I[Search index]
+  T --> N[Static rendering]
+  N --> P[Per-page script policy]

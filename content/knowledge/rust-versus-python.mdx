@@ -1,0 +1,60 @@
+---
+title: "Rust and Python architecture tradeoffs"
+slug: "rust-versus-python"
+description: "Choosing between Rust and Python by failure mode and workload, and combining them at a narrow boundary."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "software-engineering"
+tags: ["rust", "python", "architecture"]
+status: "demonstration"
+difficulty: "introductory"
+demonstration: true
+technologies: ["Rust", "Python", "PyO3"]
+related: ["research/side-channel-leakage-testing"]
+references:
+  - title: "The Rust Programming Language"
+    url: https://doc.rust-lang.org/book/
+  - title: "PyO3 user guide"
+    url: https://pyo3.rs/
+---
+
+## Different strengths
+
+<ComparisonTable
+  caption="Tendencies, not rules."
+  columns={["Concern", "Rust", "Python"]}
+  rows={[
+    ["Memory safety", "Enforced by ownership in safe code", "Managed by the runtime"],
+    ["Type errors", "Found at compile time", "Found by checkers or at run time"],
+    ["Iteration speed", "Compile step", "Immediate"],
+    ["CPU-bound work", "Native code, data-race freedom", "Often delegated to native libraries"],
+    ["Ecosystem", "Strong for systems and parsers", "Strong for data and machine learning"],
+  ]}
+/>
+
+## A hybrid
+
+Parse hostile binary input in Rust and orchestrate analysis in Python through PyO3.
+The boundary should pass plain data and convert errors into exceptions.
+
+```rust
+#[derive(Debug)]
+pub struct Header {
+    pub version: u8,
+    pub length: u16,
+}
+
+/// Returns None instead of panicking on short or inconsistent input.
+pub fn parse_header(input: &[u8]) -> Option<Header> {
+    let [version, high, low, rest @ ..] = input else {
+        return None;
+    };
+    let length = u16::from_be_bytes([*high, *low]);
+    (rest.len() >= usize::from(length)).then_some(Header { version: *version, length })
+}
+```
+
+<Limitations>
+Safe Rust prevents classes of memory errors, not logic errors. `unsafe` blocks and
+foreign libraries need separate review.
+</Limitations>

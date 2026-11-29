@@ -1,0 +1,5 @@
+flowchart LR
+  C[Client] --> G[Guard relay]
+  G --> M[Middle relay]
+  M --> E[Exit relay]
+  E -->|"outside Tor encryption"| D[Destination]

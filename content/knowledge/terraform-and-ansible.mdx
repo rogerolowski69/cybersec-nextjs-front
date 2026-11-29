@@ -1,0 +1,66 @@
+---
+title: "Infrastructure with Terraform and Ansible"
+slug: "terraform-and-ansible"
+description: "Splitting provisioning from configuration, protecting state and reviewing changes before they apply."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "devsecops"
+tags: ["infrastructure", "ci-cd", "secrets"]
+status: "demonstration"
+difficulty: "intermediate"
+demonstration: true
+technologies: ["OpenTofu", "Terraform", "Ansible"]
+related: ["knowledge/secret-management"]
+references:
+  - title: "OpenTofu documentation"
+    url: https://opentofu.org/docs/
+  - title: "Terraform: sensitive data in state"
+    url: https://developer.hashicorp.com/terraform/language/state/sensitive-data
+  - title: "Ansible: check mode and diff mode"
+    url: https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html
+---
+
+## Division of work
+
+Terraform, or its fork OpenTofu, declares infrastructure and tracks it in state.
+Ansible configures what runs on machines through idempotent tasks. Overlap is
+possible; clear ownership avoids two tools fighting over one setting.
+
+<FileTree
+  label="One possible repository layout."
+  nodes={[
+    { name: "infrastructure", children: [
+      { name: "terraform", children: [
+        { name: "modules", note: "reusable building blocks" },
+        { name: "environments", note: "one state per environment" },
+      ] },
+      { name: "ansible", children: [
+        { name: "inventories" },
+        { name: "roles" },
+        { name: "site.yml" },
+      ] },
+    ] },
+  ]}
+/>
+
+## State is sensitive
+
+State files can contain secret values in plain text. Store them remotely with
+encryption, locking, versioning and narrow access. Never commit them.
+
+<TerminalBlock title="Review before applying">
+
+```bash
+tofu plan -out=change.plan
+tofu show change.plan
+ansible-playbook site.yml --check --diff
+```
+
+</TerminalBlock>
+
+Apply the reviewed plan file, so what runs is what was read. Ansible check mode is an
+estimate, because some modules cannot predict their changes.
+
+<Limitations>
+Declared state drifts when people change systems by hand. Detect drift on a schedule.
+</Limitations>

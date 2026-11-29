@@ -1,0 +1,66 @@
+---
+title: "Hardening CI/CD pipelines"
+slug: "ci-cd-security"
+description: "Least-privilege tokens, pinned actions, untrusted input handling and separated deployment credentials."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "devsecops"
+tags: ["ci-cd", "supply-chain", "hardening"]
+status: "demonstration"
+difficulty: "intermediate"
+demonstration: true
+technologies: ["GitHub Actions", "OpenID Connect"]
+related: ["writeups/supply-chain-security", "knowledge/terraform-and-ansible"]
+references:
+  - title: "GitHub Docs: Secure use reference"
+    url: https://docs.github.com/en/actions/reference/security/secure-use
+  - title: "OWASP CI/CD Security Cheat Sheet"
+    url: https://cheatsheetseries.owasp.org/cheatsheets/CI_CD_Security_Cheat_Sheet.html
+---
+
+## The pipeline is production
+
+A build job often holds publishing tokens and cloud access. Anyone who can change
+what it runs holds them too.
+
+<MermaidDiagram
+  name="ci-pipeline"
+  title="Separated pipeline stages"
+  description="A pull request runs checks with a read-only token and no secrets. After review and merge, a build job produces an artefact. A separate deploy job, gated by approval, receives short-lived credentials."
+/>
+
+## Hardening a GitHub Actions workflow
+
+```yaml
+name: checks
+on: [pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./scripts/check.sh
+```
+
+- Pin third-party actions to a full commit hash, since tags can move.
+- Never check out and run pull request code in a `pull_request_target` job.
+- Pass untrusted values such as titles through environment variables, not string
+  interpolation inside a script.
+- Prefer OpenID Connect federation to long-lived cloud keys.
+
+<Warning title="Self-hosted runners">
+A persistent runner that executes code from outside contributors can be altered for
+every later job. Use ephemeral runners or do not attach them to public repositories.
+</Warning>
+
+<Limitations>
+Pinning freezes known code but also freezes known bugs. Pair it with automated update
+proposals that a person reviews.
+</Limitations>

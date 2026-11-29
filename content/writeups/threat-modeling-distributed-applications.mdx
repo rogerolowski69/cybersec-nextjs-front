@@ -1,0 +1,70 @@
+---
+title: "Threat modeling a distributed application"
+slug: "threat-modeling-distributed-applications"
+description: "From data flow diagram to prioritised mitigations using STRIDE, with a worked and clearly hypothetical example."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "offensive-security"
+tags: ["threat-modeling", "distributed-systems"]
+status: "demonstration"
+difficulty: "intermediate"
+demonstration: true
+related: ["knowledge/hardened-django-postgresql", "writeups/ci-cd-security"]
+references:
+  - title: "OWASP Threat Modeling Cheat Sheet"
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html
+  - title: "FIRST: CVSS v3.1 specification"
+    url: https://www.first.org/cvss/v3-1/specification-document
+---
+
+## Draw the system first
+
+List the processes, the data stores, the external parties and every path between
+them. Mark where trust changes: the internet edge, the service-to-service hop, the
+database connection, the build pipeline.
+
+<ArchitectureDiagram
+  title="Example service and its boundaries"
+  nodes={[
+    { id: "client", label: "Client", column: 0, row: 0 },
+    { id: "edge", label: "Reverse proxy", column: 1, row: 0 },
+    { id: "app", label: "Application", column: 2, row: 0 },
+    { id: "db", label: "Database", column: 3, row: 0 },
+    { id: "queue", label: "Job queue", column: 2, row: 1 },
+  ]}
+  edges={[
+    { from: "client", to: "edge", label: "TLS, untrusted" },
+    { from: "edge", to: "app", label: "private network" },
+    { from: "app", to: "db", label: "authenticated" },
+    { from: "app", to: "queue", label: "asynchronous work" },
+  ]}
+/>
+
+## Ask what can go wrong
+
+STRIDE gives six prompts: spoofing, tampering, repudiation, information disclosure,
+denial of service and elevation of privilege. Apply them to each boundary.
+
+<ThreatModel
+  caption="Extract of a model for the example service."
+  threats={[
+    { asset: "Session", threat: "Spoofing with a stolen token", mitigation: "Short lifetime, secure cookie attributes, rotation", residual: "Theft from a compromised device" },
+    { asset: "Tenant data", threat: "Disclosure through a missing ownership check", mitigation: "Scope every query by tenant and test the denial", residual: "New endpoints that skip the helper" },
+    { asset: "Queue", threat: "Forged job from a lateral foothold", mitigation: "Authenticated broker, validate job arguments", residual: "A compromised producer" },
+  ]}
+/>
+
+## Prioritise
+
+Severity scores describe a vulnerability, not your risk, but a shared scale helps.
+For a **hypothetical** weakness in which any signed-in user can read and change some
+other users' records:
+
+<CVSSBadge score={5.4} vector="CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N" />
+
+This is a scoring walkthrough. It does not describe a real product.
+
+<Limitations>
+A model covers what was drawn. Revisit it when a data flow, dependency or trust
+boundary changes.
+</Limitations>

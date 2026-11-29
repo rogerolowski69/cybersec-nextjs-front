@@ -1,0 +1,41 @@
+# Static export on a VPS with TLS. Copy this directory to /etc/openresty/site,
+# replace example.org, obtain certificates, then include this file from the
+# http block of the main OpenResty configuration:
+#     include /etc/openresty/site/http-common.conf;
+#     include /etc/openresty/site/vps-tls.conf;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name example.org;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/acme;
+    }
+
+    location / {
+        return 301 https://example.org$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name example.org;
+
+    ssl_certificate     /etc/letsencrypt/live/example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/example.org/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:site_tls:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # `current` is a symlink to a release directory; see docs/deployment.md.
+    root /var/www/portfolio/current;
+
+    include /etc/openresty/site/security-headers-https.conf;
+    include /etc/openresty/site/static-server.conf;
+}

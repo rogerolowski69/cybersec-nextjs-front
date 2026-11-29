@@ -1,0 +1,103 @@
+---
+title: "Evolutionary kernel fuzzing: an evaluation methodology"
+slug: "evolutionary-kernel-fuzzing"
+description: "How to compare rarity-weighted evolutionary scheduling against a coverage baseline when fuzzing a Linux kernel."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "offensive-security"
+tags: ["fuzzing", "linux-kernel", "evaluation"]
+status: "planned"
+difficulty: "advanced"
+demonstration: true
+featured: true
+technologies: ["Linux", "kcov", "KASAN", "syzkaller", "QEMU"]
+related: ["projects/kernel-fuzzing-harness", "research/container-isolation-comparison"]
+references:
+  - title: "Klees et al., Evaluating Fuzz Testing (2018)"
+    url: https://arxiv.org/abs/1808.09700
+  - title: "syzkaller source and documentation"
+    url: https://github.com/google/syzkaller
+  - title: "Linux kernel documentation: kcov"
+    url: https://docs.kernel.org/dev-tools/kcov.html
+  - title: "Linux kernel documentation: KASAN"
+    url: https://docs.kernel.org/dev-tools/kasan.html
+---
+
+## Question
+
+Can an evolutionary scheduler that selects system-call programs by rarely reached
+kernel edges find new behaviour faster than selection by total coverage alone? This
+article describes how that comparison would be run. It has not been run.
+
+## Representation
+
+An individual is a short program: an ordered list of system calls with typed
+arguments and resource dependencies, such as a file descriptor returned by one call
+and consumed by the next. Mutation inserts, removes or re-parameterises calls.
+Crossover splices two programs at a point where resource types still line up.
+
+Coverage comes from `kcov`, which records the kernel program counters reached by one
+task. Crashes are surfaced by sanitizers such as KASAN, which turn silent memory
+corruption into a report.
+
+## Fitness
+
+Let $E(p)$ be the set of edges reached by program $p$ and $h(e)$ the number of
+programs that have reached edge $e$ so far. A rarity-weighted score is
+
+<MathExpression label="Rarity-weighted fitness with a length penalty.">
+
+$$
+F(p) = \sum_{e \in E(p)} \frac{1}{h(e)} - \lambda \, \lvert p \rvert
+$$
+
+</MathExpression>
+
+The penalty $\lambda$ discourages programs that grow without reaching anything new.
+
+## Experimental design
+
+Fuzzing is highly random, so single runs say little. The design follows the
+recommendations of Klees and colleagues: repeated independent trials, a fixed time
+budget, identical seeds and hardware, and a non-parametric significance test with an
+effect size.
+
+<ExperimentResults
+  state="not-run"
+  metrics={[
+    { name: "Edge coverage", definition: "Unique kernel edges after the time budget, per trial" },
+    { name: "Time to coverage", definition: "Hours to reach a fixed edge count" },
+    { name: "Unique crash signatures", definition: "Deduplicated sanitizer reports" },
+    { name: "Effect size", definition: "Vargha–Delaney A12 against the baseline" },
+  ]}
+/>
+
+<ArchitectureDiagram
+  title="Fuzzing loop"
+  nodes={[
+    { id: "corpus", label: "Corpus", column: 0, row: 0 },
+    { id: "mutate", label: "Mutate", column: 1, row: 0 },
+    { id: "vm", label: "Guest kernel", column: 2, row: 0 },
+    { id: "score", label: "Score coverage", column: 2, row: 1 },
+    { id: "select", label: "Select", column: 0, row: 1 },
+  ]}
+  edges={[
+    { from: "corpus", to: "mutate" },
+    { from: "mutate", to: "vm" },
+    { from: "vm", to: "score" },
+    { from: "score", to: "select" },
+    { from: "select", to: "corpus" },
+  ]}
+/>
+
+<Warning title="Containment">
+Fuzz only kernels you control, inside disposable virtual machines with no route to
+other networks. A fuzzer is expected to corrupt the system it tests.
+</Warning>
+
+<Limitations>
+Coverage is a proxy for bug-finding ability, not a measure of it. Results for one
+kernel configuration or subsystem need not transfer to another.
+</Limitations>
+
+<ResponsibleDisclosure />

@@ -1,0 +1,56 @@
+/* Semantic design tokens. Components use these, never raw colour values. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces: obsidian, graphite, dark steel */
+  --background: #0a0c0f;
+  --foreground: #e7e9ee;
+  --surface-elevated: #12161c;
+  --surface-muted: #181d25;
+  --muted-foreground: #a5aebc;
+  --border: #29303b;
+  --border-strong: #4a5464;
+
+  /* Accents: forge ember, tempered steel */
+  --accent: #ee8a43;
+  --accent-strong: #ffa45f;
+  --accent-foreground: #140c06;
+  --secondary: #8fb4d8;
+
+  /* Severity (CVSS bands) */
+  --severity-none: #a5aebc;
+  --severity-low: #8fd0a5;
+  --severity-medium: #e8cb6b;
+  --severity-high: #f29a62;
+  --severity-critical: #ff8085;
+
+  /* Syntax highlighting (Shiki CSS variable theme) */
+  --shiki-foreground: #d8dde6;
+  --shiki-background: #0e1116;
+  --shiki-token-constant: #9fc6ee;
+  --shiki-token-string: #a9d3a2;
+  --shiki-token-comment: #8792a2;
+  --shiki-token-keyword: #f29a62;
+  --shiki-token-parameter: #e3c58f;
+  --shiki-token-function: #c9b6ee;
+  --shiki-token-string-expression: #a9d3a2;
+  --shiki-token-punctuation: #aab3c0;
+  --shiki-token-link: #9fc6ee;
+
+  /* Shape, depth, motion */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --shadow-raised: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px rgb(0 0 0 / 0.45);
+  --duration-fast: 120ms;
+  --duration-base: 220ms;
+  --space-section: clamp(3.5rem, 8vw, 6.5rem);
+  --measure: 46rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+  }
+}

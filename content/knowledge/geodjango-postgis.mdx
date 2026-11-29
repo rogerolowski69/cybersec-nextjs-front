@@ -1,0 +1,52 @@
+---
+title: "GeoDjango and PostGIS applications"
+slug: "geodjango-postgis"
+description: "Choosing geography or geometry, writing indexable proximity queries and protecting location data."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "geospatial-intelligence"
+tags: ["geospatial", "django", "postgresql", "privacy"]
+status: "demonstration"
+difficulty: "intermediate"
+demonstration: true
+technologies: ["Django", "PostGIS"]
+related: ["knowledge/privacy-preserving-design"]
+references:
+  - title: "GeoDjango documentation"
+    url: https://docs.djangoproject.com/en/stable/ref/contrib/gis/
+  - title: "PostGIS documentation"
+    url: https://postgis.net/documentation/
+---
+
+## Geometry or geography
+
+Geometry columns compute on a flat plane in the units of their reference system.
+Geography columns compute on the spheroid and return metres. For points spread over
+large areas, geography avoids projection mistakes at some computational cost.
+
+```python
+from django.contrib.gis.db import models
+from django.contrib.gis.geos import Point
+from django.contrib.gis.measure import D
+
+class Station(models.Model):
+    name = models.CharField(max_length=120)
+    location = models.PointField(geography=True, srid=4326)
+
+def near(longitude: float, latitude: float, metres: int):
+    here = Point(longitude, latitude, srid=4326)
+    return Station.objects.filter(location__dwithin=(here, D(m=metres)))
+```
+
+Point takes longitude first. Django creates a spatial index for the field by
+default, which `dwithin` can use; filtering on a computed distance often cannot.
+
+## Location privacy
+
+Precise movement histories identify people. Store the precision the feature needs,
+expire raw traces and restrict export.
+
+<Limitations>
+Open location data varies in accuracy and age. Treat a coordinate as a claim with a
+source and a date.
+</Limitations>

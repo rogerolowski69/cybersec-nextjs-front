@@ -1,0 +1,69 @@
+---
+title: "Neural network architectures and their assumptions"
+slug: "neural-network-architecture-comparison"
+description: "Comparing dense, convolutional, recurrent and transformer models by inductive bias, scaling and fair evaluation."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "artificial-intelligence"
+tags: ["neural-networks", "evaluation"]
+status: "demonstration"
+difficulty: "introductory"
+demonstration: true
+technologies: ["Python", "PyTorch"]
+related: ["research/adversarial-ml-evaluation"]
+references:
+  - title: "Vaswani et al., Attention Is All You Need (2017)"
+    url: https://arxiv.org/abs/1706.03762
+  - title: "He et al., Deep Residual Learning for Image Recognition (2015)"
+    url: https://arxiv.org/abs/1512.03385
+---
+
+## Inductive bias
+
+Architectures differ mainly in what they assume about data. A dense network assumes
+nothing about structure. A convolutional network assumes that nearby values relate and
+that a pattern means the same thing wherever it appears. A recurrent network consumes a
+sequence step by step. A transformer lets every position attend to every other and
+learns which relations matter.
+
+<ComparisonTable
+  caption="Structural comparison for a sequence or grid of n elements."
+  columns={["Family", "Assumes", "Scaling in n", "Parallel in training"]}
+  rows={[
+    ["Dense", "Fixed-size input, no structure", "Parameters grow with input size", "Yes"],
+    ["Convolutional", "Locality and translation equivariance", "Linear", "Yes"],
+    ["Recurrent", "Order, summarised in a state", "Linear", "Limited across time steps"],
+    ["Transformer", "Little; relations are learned", "Quadratic for full attention", "Yes"],
+  ]}
+/>
+
+## Attention
+
+<MathExpression label="Scaled dot-product attention.">
+
+$$
+\operatorname{Attention}(Q, K, V) = \operatorname{softmax}\left( \frac{Q K^{\top}}{\sqrt{d_k}} \right) V
+$$
+
+</MathExpression>
+
+The product $QK^{\top}$ compares every query with every key, which is the source of
+the quadratic cost.
+
+## Sizing a dense network
+
+A dense layer with $n$ inputs and $m$ outputs has $(n + 1)m$ parameters. The table
+below is computed from that formula; with JavaScript it becomes a calculator.
+
+<ParameterExplorer />
+
+## Comparing fairly
+
+Give each candidate the same tuning budget, the same data splits and several random
+seeds. Report parameters, compute and accuracy together, because any one of them can
+be bought with the others.
+
+<Limitations>
+Parameter count predicts neither accuracy nor speed on its own. Memory access
+patterns and hardware support often dominate latency.
+</Limitations>

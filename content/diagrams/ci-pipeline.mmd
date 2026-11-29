@@ -1,0 +1,5 @@
+flowchart LR
+  P[Pull request] -->|read-only, no secrets| C[Checks]
+  C -->|review and merge| B[Build]
+  B --> R[Artefact and provenance]
+  R -->|approval| D[Deploy with short-lived credentials]

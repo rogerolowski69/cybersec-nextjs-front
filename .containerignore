@@ -1,0 +1,15 @@
+.git
+.next
+.lighthouseci
+node_modules
+out
+reports
+test-results
+playwright-report
+coverage
+.env
+.env.*
+**/__pycache__
+src/generated
+public/search-index.json
+public/.well-known/security.txt

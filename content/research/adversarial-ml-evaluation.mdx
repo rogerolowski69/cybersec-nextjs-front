@@ -1,0 +1,90 @@
+---
+title: "Evaluating adversarial robustness without fooling yourself"
+slug: "adversarial-ml-evaluation"
+description: "Threat models, gradient attacks and sanity checks for measuring the robustness of a classifier honestly."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "artificial-intelligence"
+tags: ["adversarial-ml", "evaluation", "pytorch"]
+status: "demonstration"
+difficulty: "advanced"
+demonstration: true
+featured: true
+technologies: ["Python", "PyTorch"]
+related: ["research/neural-network-architecture-comparison", "labs/pyod-anomaly-detection"]
+references:
+  - title: "Goodfellow et al., Explaining and Harnessing Adversarial Examples (2014)"
+    url: https://arxiv.org/abs/1412.6572
+  - title: "Madry et al., Towards Deep Learning Models Resistant to Adversarial Attacks (2017)"
+    url: https://arxiv.org/abs/1706.06083
+  - title: "Carlini et al., On Evaluating Adversarial Robustness (2019)"
+    url: https://arxiv.org/abs/1902.06705
+  - title: "Croce and Hein, Reliable Evaluation of Adversarial Robustness (2020)"
+    url: https://arxiv.org/abs/2003.01690
+---
+
+## Start with the threat model
+
+A robustness number means nothing without the adversary it was measured against.
+State what the attacker knows (weights, scores or only labels), what they may change
+(a norm-bounded perturbation, a physical patch, training data) and how many queries
+they get.
+
+## Gradient attacks
+
+The fast gradient sign method takes one step of size $\varepsilon$ in the direction
+that increases the loss $J$:
+
+<MathExpression label="Fast gradient sign method.">
+
+$$
+x' = x + \varepsilon \cdot \operatorname{sign}\left( \nabla_x J(\theta, x, y) \right)
+$$
+
+</MathExpression>
+
+Projected gradient descent repeats smaller steps and projects back into the allowed
+ball after each one. It is a much stronger test than a single step.
+
+```python
+import torch
+
+def pgd(model, loss_fn, x, y, eps, step, iterations):
+    """L-infinity PGD with a random start. Inputs are scaled to [0, 1]."""
+    delta = torch.empty_like(x).uniform_(-eps, eps)
+    delta = (x + delta).clamp(0, 1) - x
+    for _ in range(iterations):
+        delta.requires_grad_(True)
+        loss = loss_fn(model(x + delta), y)
+        grad, = torch.autograd.grad(loss, delta)
+        delta = (delta.detach() + step * grad.sign()).clamp(-eps, eps)
+        delta = (x + delta).clamp(0, 1) - x
+    return x + delta
+```
+
+Put the model in evaluation mode before attacking it, or batch statistics will move
+during the attack.
+
+## An evaluation checklist
+
+<ComparisonTable
+  caption="Checks that commonly separate real robustness from a broken evaluation."
+  columns={["Check", "What failure suggests"]}
+  rows={[
+    ["Accuracy falls to chance as epsilon grows", "The attack is not optimising correctly"],
+    ["More iterations never help the defence", "The attack has not converged"],
+    ["White-box attacks beat black-box attacks", "Gradients are masked or obfuscated"],
+    ["Random noise is weaker than the attack", "Implementation error"],
+    ["An adaptive attack targets the defence", "The claim only covers attacks that ignore it"],
+  ]}
+/>
+
+<Callout title="Report both numbers">
+Always give clean accuracy next to robust accuracy, with the norm, the budget, the
+number of restarts and the evaluated sample count.
+</Callout>
+
+<Limitations>
+Empirical attacks give an upper bound on robustness. Only certified methods give a
+lower bound, and usually under narrower threat models.
+</Limitations>

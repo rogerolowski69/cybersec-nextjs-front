@@ -1,0 +1,64 @@
+---
+title: "Software supply chain controls that compose"
+slug: "supply-chain-security"
+description: "Lockfiles, install policy, release cooling-off, bills of materials and provenance, and what they cannot catch."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "devsecops"
+tags: ["supply-chain", "ci-cd", "dependencies"]
+status: "demonstration"
+difficulty: "intermediate"
+demonstration: true
+technologies: ["pnpm", "Sigstore", "CycloneDX"]
+related: ["writeups/ci-cd-security"]
+references:
+  - title: "SLSA: Supply-chain Levels for Software Artifacts"
+    url: https://slsa.dev/spec/v1.0/
+  - title: "NIST SP 800-218, Secure Software Development Framework"
+    url: https://csrc.nist.gov/pubs/sp/800/218/final
+  - title: "CycloneDX specification"
+    url: https://cyclonedx.org/specification/overview/
+  - title: "Sigstore documentation"
+    url: https://docs.sigstore.dev/
+---
+
+## Where trust enters
+
+Source, dependencies, build tools, the build service, the artefact store and the
+deployment step each have the power to change what ships.
+
+## Controls that compose
+
+1. Commit a lockfile and install from it without re-resolving.
+2. Refuse dependency lifecycle scripts unless a package is explicitly allowed.
+3. Delay adoption of brand-new releases long enough for bad ones to be noticed.
+4. Generate a software bill of materials from the same lockfile that was built.
+5. Record provenance: which source and which builder produced an artefact.
+6. Verify signatures or digests at deployment, not only at build.
+
+<TerminalBlock title="pnpm: reproducible install, audit and SBOM">
+
+```bash
+pnpm install --frozen-lockfile
+pnpm audit --audit-level=low
+pnpm sbom --sbom-format cyclonedx --out sbom.cdx.json
+```
+
+</TerminalBlock>
+
+<SecurityAdvisory title="Format example, not a real advisory" severity="none" scope="Hypothetical">
+
+An advisory should name the affected versions, the conditions required, the fixed
+version and a way to check exposure. This block shows the layout only.
+
+</SecurityAdvisory>
+
+<Callout title="A clean audit is a dated statement">
+An audit reports what the database knew when it ran. Schedule it, and keep the
+result with the artefact.
+</Callout>
+
+<Limitations>
+None of these detects a malicious change that a trusted maintainer publishes with a
+valid signature. Review and least privilege limit the damage.
+</Limitations>

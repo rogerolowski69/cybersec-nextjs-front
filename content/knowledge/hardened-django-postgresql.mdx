@@ -1,0 +1,65 @@
+---
+title: "Hardened Django and PostgreSQL deployment"
+slug: "hardened-django-postgresql"
+description: "Production settings, separate runtime and migration roles, authentication and tested recovery."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "devsecops"
+tags: ["django", "postgresql", "hardening"]
+status: "demonstration"
+difficulty: "intermediate"
+demonstration: true
+technologies: ["Django", "PostgreSQL"]
+related: ["writeups/django-rest-framework-performance", "writeups/openresty-reverse-proxy"]
+references:
+  - title: "Django deployment checklist"
+    url: https://docs.djangoproject.com/en/stable/howto/deployment/checklist/
+  - title: "PostgreSQL: database roles"
+    url: https://www.postgresql.org/docs/current/user-manag.html
+  - title: "PostgreSQL: password authentication"
+    url: https://www.postgresql.org/docs/current/auth-password.html
+---
+
+## Application settings
+
+```python
+import os
+
+DEBUG = False
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+ALLOWED_HOSTS = os.environ["DJANGO_ALLOWED_HOSTS"].split(",")
+
+SECURE_SSL_REDIRECT = True
+SECURE_HSTS_SECONDS = 31_536_000
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+```
+
+Behind a proxy, set `SECURE_PROXY_SSL_HEADER` only when the proxy overwrites that
+header on every request. Run `manage.py check --deploy` in the pipeline.
+
+## Database roles
+
+Give the running application a role that can read and write its tables but cannot
+change the schema. Run migrations with a different role.
+
+```sql
+CREATE ROLE app_runtime LOGIN;
+GRANT USAGE ON SCHEMA app TO app_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA app TO app_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE app_owner IN SCHEMA app
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_runtime;
+```
+
+Use `scram-sha-256` authentication, require TLS across networks and restrict
+`pg_hba.conf` to known sources. Sequences need their own grants.
+
+## Recovery
+
+A backup counts once a restore has been tested. Rehearse it and time it.
+
+<Limitations>
+Framework settings do not enforce object-level authorisation. Test that one tenant
+cannot read another's rows.
+</Limitations>

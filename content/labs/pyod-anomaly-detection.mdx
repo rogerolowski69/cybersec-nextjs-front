@@ -1,0 +1,76 @@
+---
+title: "Anomaly detection with PyOD"
+slug: "pyod-anomaly-detection"
+description: "A time-split exercise comparing Isolation Forest and ECOD on connection features, with analyst-centred metrics."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "artificial-intelligence"
+tags: ["anomaly-detection", "detection", "python"]
+status: "planned"
+difficulty: "intermediate"
+demonstration: true
+technologies: ["Python", "PyOD", "NumPy"]
+related: ["labs/defensive-network-telemetry", "projects/telemetry-anomaly-pipeline"]
+references:
+  - title: "Zhao et al., PyOD: A Python Toolbox for Scalable Outlier Detection (JMLR 2019)"
+    url: https://jmlr.org/papers/v20/19-011.html
+  - title: "PyOD documentation"
+    url: https://pyod.readthedocs.io/
+  - title: "Li et al., ECOD: Unsupervised Outlier Detection (2022)"
+    url: https://arxiv.org/abs/2201.00382
+---
+
+## Scope
+
+An exercise in unsupervised outlier detection with PyOD on connection features such as
+duration, bytes in each direction and distinct destination ports.
+
+## Fit and score
+
+```python
+import numpy as np
+from pyod.models.ecod import ECOD
+from pyod.models.iforest import IForest
+
+def score(train: np.ndarray, test: np.ndarray) -> dict[str, np.ndarray]:
+    """Higher scores are more unusual. Fit only on the earlier time window."""
+    detectors = {
+        "isolation_forest": IForest(contamination=0.01, random_state=7),
+        "ecod": ECOD(contamination=0.01),
+    }
+    return {
+        name: model.fit(train).decision_function(test)
+        for name, model in detectors.items()
+    }
+```
+
+`contamination` sets where the label threshold falls. It does not make the ranking
+better, and guessing it badly changes how many alerts you get.
+
+## Evaluating without leakage
+
+- Split by time, so the model never learns from the future.
+- Fit scalers on the training window only.
+- Report precision among the top $k$ alerts, because analysts read a short list.
+
+<MathExpression label="Precision among the k highest-scoring events.">
+
+$$
+\text{precision at } k = \frac{\text{true incidents among the top } k}{k}
+$$
+
+</MathExpression>
+
+<ExperimentResults
+  state="not-run"
+  metrics={[
+    { name: "Precision at 50", definition: "Share of the 50 top alerts confirmed by review" },
+    { name: "Alert volume", definition: "Events above threshold per day" },
+    { name: "Stability", definition: "Overlap of top alerts across random seeds" },
+  ]}
+/>
+
+<Limitations>
+Unusual is not malicious. Backups, software updates and new services are all outliers.
+Training data that already contains an intrusion teaches the model to accept it.
+</Limitations>

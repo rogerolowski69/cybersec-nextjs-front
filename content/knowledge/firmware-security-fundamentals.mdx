@@ -1,0 +1,52 @@
+---
+title: "Firmware security fundamentals"
+slug: "firmware-security-fundamentals"
+description: "Chains of trust, verified and measured boot, update protection and a first pass over a firmware image."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "defensive-security"
+tags: ["firmware", "hardening"]
+status: "demonstration"
+difficulty: "introductory"
+demonstration: true
+related: ["research/evolutionary-kernel-fuzzing"]
+references:
+  - title: "NIST SP 800-193, Platform Firmware Resiliency Guidelines"
+    url: https://csrc.nist.gov/pubs/sp/800/193/final
+  - title: "UEFI specifications"
+    url: https://uefi.org/specifications
+---
+
+## The chain of trust
+
+Execution begins in code that cannot easily be changed. Each stage checks the next
+before running it. A break early in the chain defeats everything after it.
+
+<MathExpression label="Measured boot: each stage extends a platform configuration register.">
+
+$$
+\text{PCR}_{\text{new}} = H\left( \text{PCR}_{\text{old}} \parallel H(\text{component}) \right)
+$$
+
+</MathExpression>
+
+Verified boot refuses to run untrusted code. Measured boot records what ran, so that
+another party can judge it. Many systems use both.
+
+## Properties to check
+
+- Updates are signed, and the verification key is protected from change.
+- Rollback to a version with known flaws is refused.
+- Debug interfaces are disabled or authenticated in production.
+- A damaged update can be recovered without bypassing verification.
+- Secrets are not identical across every device.
+
+## Looking at an image
+
+Work on an image you are entitled to analyse. Identify the format, extract file
+systems, list components and compare versions against vendor advisories before
+reaching for a disassembler.
+
+<Limitations>
+Secure boot shows that code was signed, not that it is free of defects.
+</Limitations>

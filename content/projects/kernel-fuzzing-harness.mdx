@@ -1,0 +1,47 @@
+---
+title: "Kernel fuzzing evaluation harness"
+slug: "kernel-fuzzing-harness"
+description: "A proposed harness for comparing fuzzing schedulers under identical, recorded and repeatable conditions."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "offensive-security"
+tags: ["fuzzing", "linux-kernel"]
+status: "concept"
+difficulty: "intermediate"
+demonstration: true
+featured: true
+problem: "Scheduler improvements are hard to judge when runs differ in budget, seeds, hardware or crash counting."
+architecture: "Disposable guests report coverage to a host controller that applies interchangeable scheduling strategies."
+objectives: ["Make every trial reproducible from its record.", "Compare schedulers with effect sizes."]
+technologies: ["Rust", "Python", "QEMU", "kcov"]
+related: ["research/evolutionary-kernel-fuzzing"]
+---
+
+## Intent
+
+A harness to run the comparison described in the
+[fuzzing methodology](/research/evolutionary-kernel-fuzzing/). No code has been
+published and no campaign has been run.
+
+## Planned components
+
+<FileTree
+  label="Proposed layout; these files do not exist yet."
+  nodes={[
+    { name: "harness", children: [
+      { name: "scheduler", note: "selection strategies behind one interface" },
+      { name: "guest", note: "disposable virtual machine definition" },
+      { name: "collect", note: "coverage and crash records" },
+      { name: "analyse", note: "statistics and plots" },
+    ] },
+  ]}
+/>
+
+## Exit criteria
+
+The design is complete when two schedulers can run under identical budgets and a
+third person can repeat a trial from the recorded configuration.
+
+<Limitations>
+This is a proposal. Scope may change once the instrumentation overhead is measured.
+</Limitations>

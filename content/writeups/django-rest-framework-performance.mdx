@@ -1,0 +1,78 @@
+---
+title: "Django REST Framework list performance"
+slug: "django-rest-framework-performance"
+description: "Catching query growth in tests, fixing relation loading and measuring without weakening tenant isolation."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "software-engineering"
+tags: ["django", "performance", "postgresql"]
+status: "demonstration"
+difficulty: "intermediate"
+demonstration: true
+technologies: ["Python", "Django", "PostgreSQL"]
+related: ["knowledge/hardened-django-postgresql"]
+references:
+  - title: "Django documentation: database access optimization"
+    url: https://docs.djangoproject.com/en/stable/topics/db/optimization/
+  - title: "Django REST Framework: pagination"
+    url: https://www.django-rest-framework.org/api-guide/pagination/
+  - title: "PostgreSQL: using EXPLAIN"
+    url: https://www.postgresql.org/docs/current/using-explain.html
+---
+
+## Measure the queries
+
+Most slow list endpoints issue one query per row. Make the query count part of the
+test suite so it cannot creep back.
+
+```python
+class ReportListTests(APITestCase):
+    def test_query_count_does_not_grow_with_rows(self):
+        ReportFactory.create_batch(20)
+        self.client.force_authenticate(UserFactory(is_staff=True))
+        with self.assertNumQueries(3):
+            response = self.client.get("/api/reports/")
+        self.assertEqual(response.status_code, 200)
+```
+
+The expected number depends on pagination and authentication; set it from the
+endpoint's real needs.
+
+## Fix the access pattern
+
+```python
+class ReportViewSet(ReadOnlyModelViewSet):
+    serializer_class = ReportSerializer
+    pagination_class = ReportCursorPagination
+    filterset_fields = ["severity", "status"]
+
+    def get_queryset(self):
+        return (
+            Report.objects.filter(organisation=self.request.user.organisation)
+            .select_related("author")
+            .prefetch_related("tags")
+        )
+```
+
+`select_related` joins single-valued relations; `prefetch_related` fetches
+many-valued ones in one extra query. Scoping the queryset by organisation is the
+authorisation boundary, so it stays even when optimising.
+
+## Then the database
+
+Index the columns used to filter and order, and read `EXPLAIN (ANALYZE, BUFFERS)` on
+data of realistic size.
+
+<BenchmarkTable
+  caption="Record these before and after a change. No values are reported here."
+  columns={["Measure", "Before", "After"]}
+  rows={[
+    ["Queries per request", null, null],
+    ["95th percentile latency", null, null],
+    ["Response size", null, null],
+  ]}
+/>
+
+<Limitations>
+Caching can hide a bad query until the cache is cold. Fix the query first.
+</Limitations>

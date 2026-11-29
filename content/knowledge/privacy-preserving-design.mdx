@@ -1,0 +1,58 @@
+---
+title: "Privacy-preserving application design"
+slug: "privacy-preserving-design"
+description: "Minimisation, pseudonymisation, aggregation and differential privacy, with what each fails to protect."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "privacy-engineering"
+tags: ["privacy", "anonymity", "threat-modeling"]
+status: "demonstration"
+difficulty: "introductory"
+demonstration: true
+related: ["research/tor-threat-models", "knowledge/geodjango-postgis"]
+references:
+  - title: "Dwork and Roth, The Algorithmic Foundations of Differential Privacy"
+    url: https://www.cis.upenn.edu/~aaroth/Papers/privacybook.pdf
+  - title: "NIST Privacy Framework"
+    url: https://www.nist.gov/privacy-framework
+---
+
+## Collect less
+
+Data that was never collected cannot leak, be subpoenaed or be misused. For each
+field, name the feature that needs it and the date it will be deleted.
+
+## Techniques and their limits
+
+<ComparisonTable
+  caption="Common techniques."
+  columns={["Technique", "Helps with", "Does not solve"]}
+  rows={[
+    ["Minimisation", "Every kind of exposure", "Data the feature truly needs"],
+    ["Pseudonymisation", "Casual identification", "Linking through other attributes"],
+    ["Aggregation", "Publishing statistics", "Small groups that single people out"],
+    ["Differential privacy", "Bounded inference from released results", "Raw data held by the curator"],
+    ["End-to-end encryption", "Server-side reading of content", "Metadata and endpoint compromise"],
+  ]}
+/>
+
+## Differential privacy in one line
+
+A mechanism $M$ is $\varepsilon$-differentially private if, for any two datasets $D$
+and $D'$ differing in one record and any set of outputs $S$,
+
+<MathExpression label="Definition of epsilon-differential privacy.">
+
+$$
+\Pr[M(D) \in S] \le e^{\varepsilon} \, \Pr[M(D') \in S]
+$$
+
+</MathExpression>
+
+Smaller $\varepsilon$ means stronger protection and noisier answers, and repeated
+queries add up.
+
+<Limitations>
+Removing names is not anonymisation. Combinations of ordinary attributes often
+identify people.
+</Limitations>

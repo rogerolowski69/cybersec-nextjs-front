@@ -1,0 +1,58 @@
+---
+title: "Onion service deployment considerations"
+slug: "onion-service-deployment"
+description: "Binding an application to Tor safely, protecting the service key and finding the leaks that reveal a host."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "privacy-engineering"
+tags: ["tor", "hardening", "anonymity"]
+status: "demonstration"
+difficulty: "intermediate"
+demonstration: true
+technologies: ["Tor", "OpenResty"]
+related: ["research/tor-threat-models", "writeups/openresty-reverse-proxy"]
+references:
+  - title: "Tor Project: set up your onion service"
+    url: https://community.torproject.org/onion-services/setup/
+  - title: "Tor Project: operational security for onion services"
+    url: https://community.torproject.org/onion-services/advanced/opsec/
+---
+
+## Expose only what the service needs
+
+Bind the web application to a Unix socket or the loopback address, so the only way in
+is through Tor.
+
+<CodeBlock title="/etc/tor/torrc">
+
+```ini
+HiddenServiceDir /var/lib/tor/lab_service/
+HiddenServicePort 80 unix:/run/lab/http.sock
+```
+
+</CodeBlock>
+
+Tor writes the keys and the `hostname` file into that directory. The private key is
+the service's identity: back it up encrypted and restrict it to the Tor account.
+
+## Leaks to look for
+
+- Error pages or headers naming the real host or software versions.
+- Absolute links or redirects to a clearnet domain.
+- Third-party fonts, scripts or images fetched by the visitor's browser.
+- Outbound requests from the server, such as link previews.
+- Shared TLS certificates or SSH host keys that tie it to a public address.
+- Clocks, uptime patterns and logs that correlate with another system.
+
+## Optional client authorisation
+
+Version 3 services can require a client key, so that only holders of a key can learn
+how to reach the service. Add public keys under `authorized_clients/` inside the
+service directory.
+
+<Limitations>
+An onion address hides network location. It does not protect an application that can
+be exploited, and a compromised server can reveal its own address.
+</Limitations>
+
+<ResponsibleDisclosure />

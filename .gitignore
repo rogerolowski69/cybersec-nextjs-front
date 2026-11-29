@@ -1,0 +1,22 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Generated at build time from content/ and config
+/src/generated/
+/public/search-index.json
+/public/.well-known/security.txt
+
+# Reports and test output
+coverage/
+playwright-report/
+test-results/
+.lighthouseci/
+reports/
+
+# Secrets
+.env
+.env.*
+!.env.example

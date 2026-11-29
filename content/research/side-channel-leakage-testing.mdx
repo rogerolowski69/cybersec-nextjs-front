@@ -1,0 +1,103 @@
+---
+title: "Statistical leakage testing for side channels"
+slug: "side-channel-leakage-testing"
+description: "Fixed-versus-random testing with Welch's t statistic, numerically stable accumulation and the limits of a passing result."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "applied-cryptography"
+tags: ["side-channels", "statistics", "rust"]
+status: "demonstration"
+difficulty: "advanced"
+demonstration: true
+featured: true
+technologies: ["Rust", "Python"]
+related: ["knowledge/rust-versus-python"]
+references:
+  - title: "Schneider and Moradi, Leakage Assessment Methodology (2015)"
+    url: https://eprint.iacr.org/2015/207
+  - title: "Reparaz et al., Dude, is my code constant time? (2016)"
+    url: https://eprint.iacr.org/2016/1123
+  - title: "The subtle crate documentation"
+    url: https://docs.rs/subtle/latest/subtle/
+---
+
+## What the test asks
+
+Leakage assessment asks whether an observable, such as execution time or power draw,
+depends on secret data. It does not recover a key. A common design compares one
+fixed input against random inputs, interleaved in random order.
+
+## Welch's t-test
+
+For the two classes with means $\mu$, variances $s^2$ and sample counts $n$:
+
+<MathExpression label="Welch's t statistic for two classes of measurements.">
+
+$$
+t = \frac{\mu_F - \mu_R}{\sqrt{\dfrac{s_F^2}{n_F} + \dfrac{s_R^2}{n_R}}}
+$$
+
+</MathExpression>
+
+In hardware leakage assessment a value of $\lvert t \rvert > 4.5$ is the customary
+sign of a detectable first-order difference. When many time samples are tested at
+once, the chance of a false positive rises and the threshold needs adjusting.
+
+## Online computation
+
+Welford's update avoids storing every trace and stays numerically stable.
+
+```rust
+#[derive(Default)]
+pub struct Moments {
+    n: f64,
+    mean: f64,
+    m2: f64,
+}
+
+impl Moments {
+    pub fn push(&mut self, x: f64) {
+        self.n += 1.0;
+        let delta = x - self.mean;
+        self.mean += delta / self.n;
+        self.m2 += delta * (x - self.mean);
+    }
+
+    fn variance(&self) -> f64 {
+        self.m2 / (self.n - 1.0)
+    }
+}
+
+/// Needs at least two samples in each class.
+pub fn welch_t(a: &Moments, b: &Moments) -> f64 {
+    (a.mean - b.mean) / (a.variance() / a.n + b.variance() / b.n).sqrt()
+}
+```
+
+## Constant-time comparison
+
+A byte-by-byte comparison that returns at the first mismatch leaks the length of the
+matching prefix. Use a reviewed primitive instead of writing one:
+
+```rust
+use subtle::ConstantTimeEq;
+
+/// Tag length is public; tag contents are not.
+pub fn tags_match(expected: &[u8], received: &[u8]) -> bool {
+    bool::from(expected.ct_eq(received))
+}
+```
+
+<ExperimentResults
+  state="not-run"
+  metrics={[
+    { name: "Maximum absolute t", definition: "Largest statistic across all tested points" },
+    { name: "Samples per class", definition: "Measurements collected before stopping" },
+    { name: "Reproduced", definition: "Same points exceed the threshold in a second, independent run" },
+  ]}
+/>
+
+<Limitations>
+Passing the test is not proof of constant-time behaviour. It covers the inputs,
+compiler, processor and measurement resolution used, and no others.
+</Limitations>

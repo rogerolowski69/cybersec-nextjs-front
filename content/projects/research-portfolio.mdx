@@ -1,0 +1,62 @@
+---
+title: "Research publication system"
+slug: "research-portfolio"
+description: "The static-first MDX publishing system behind this site, with typed content, local search and strict headers."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "software-engineering"
+tags: ["nextjs", "typescript", "supply-chain"]
+status: "in-progress"
+difficulty: "intermediate"
+demonstration: false
+featured: true
+problem: "Security research needs publishing that keeps method, evidence and limits together, without trackers or a database."
+architecture: "Version-controlled MDX validated at build time, rendered by Next.js to static pages with a per-page script policy."
+objectives: ["Reject invalid content before it can ship.", "Stay readable with JavaScript disabled.", "Serve a strict policy from static hosting."]
+technologies: ["Next.js", "TypeScript", "MDX", "Zod", "Playwright"]
+related: ["knowledge/nextjs-server-first"]
+---
+
+## What it is
+
+The site you are reading. Publications are MDX files under version control. A build
+step validates their metadata and links, writes a typed manifest and a search index,
+and Next.js renders every page ahead of time.
+
+<MermaidDiagram
+  name="content-pipeline"
+  title="Content pipeline"
+  description="MDX files are validated against a schema. Valid content produces a typed manifest and a search index. Next.js renders static pages, and a final step adds a script policy to each page."
+/>
+
+## Decisions
+
+- Server components render content; client code is limited to navigation state,
+  search, the optional video and a calculator.
+- Search runs in the browser against an index built ahead of time.
+- Each page carries a policy listing the hashes of its own inline scripts.
+- Equations render to MathML and diagrams to SVG during the build.
+
+<ImageComparison
+  label="The homepage artwork before and after the bloom pass."
+  images={[
+    { src: "/images/render-raw.webp", alt: "Anvil render without glow, sparks drawn as thin streaks", caption: "Path-traced render", width: 720, height: 450 },
+    { src: "/images/render-graded.webp", alt: "The same render with a soft glow around the sparks and equations", caption: "With bloom", width: 720, height: 450 },
+  ]}
+/>
+
+<Timeline
+  entries={[
+    { date: "2026-11-28", title: "First build", description: "Content pipeline, pages, search, security headers and tests." },
+    { date: "Planned", title: "First deployment", description: "Choose a host and set the public address and contacts." },
+  ]}
+/>
+
+<p>
+  <ResearchStatus status="in-progress" /> <TechnologyBadge name="Static first" />
+</p>
+
+<Limitations>
+The site has not been deployed by this build. Measurements in the repository reports
+come from a local machine.
+</Limitations>

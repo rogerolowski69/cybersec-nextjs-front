@@ -1,0 +1,61 @@
+---
+title: "Defensive network telemetry lab"
+slug: "defensive-network-telemetry"
+description: "Designing passive network visibility with flow records, Zeek and Suricata, with retention and privacy limits."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "defensive-security"
+tags: ["detection", "networking", "privacy"]
+status: "demonstration"
+difficulty: "intermediate"
+demonstration: true
+technologies: ["Zeek", "Suricata"]
+related: ["labs/pyod-anomaly-detection", "projects/telemetry-anomaly-pipeline"]
+references:
+  - title: "Zeek documentation"
+    url: https://docs.zeek.org/
+  - title: "Suricata documentation"
+    url: https://docs.suricata.io/
+---
+
+## Questions before sensors
+
+Collect data that answers a stated question: which hosts talk to which, which names
+were resolved, which certificates were presented, and what changed from yesterday.
+Collecting everything raises cost and privacy risk without raising insight.
+
+## Layers
+
+<ComparisonTable
+  caption="Telemetry sources and what each can and cannot show."
+  columns={["Source", "Shows", "Cannot show"]}
+  rows={[
+    ["Flow records", "Who talked to whom, when, how much", "Content"],
+    ["Zeek logs", "Protocol metadata such as DNS, TLS and HTTP", "Encrypted payloads"],
+    ["Suricata alerts", "Matches against known signatures", "Behaviour with no rule"],
+    ["Host audit logs", "Process and file activity", "Traffic from unmanaged devices"],
+  ]}
+/>
+
+## Capture placement
+
+Mirror traffic from a switch port or use a tap, so the sensor cannot interrupt the
+network. Give the capture interface no address, and manage the sensor over a separate
+one.
+
+```bash
+zeek -r capture.pcap
+zeek-cut id.orig_h id.resp_h query < dns.log | sort | uniq -c | sort -rn | head
+```
+
+Zeek writes tab-separated logs by default; `zeek-cut` selects columns by name.
+
+## Retention
+
+Set a retention period per source, delete automatically, restrict who can query, and
+log those queries. Network metadata describes people.
+
+<Limitations>
+A sensor sees only the paths it is placed on. Lateral traffic inside a hypervisor or
+a switch can bypass a perimeter tap entirely.
+</Limitations>

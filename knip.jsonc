@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "entry": ["scripts/**/*.ts", "src/lib/mdx/*.mjs"],
+  "project": ["src/**/*.{ts,tsx,mjs,css}", "scripts/**/*.ts", "tests/**/*.{ts,tsx}"],
+  // Referenced by string, so static analysis cannot see the use.
+  "ignoreDependencies": [
+    // next/font/local file paths in src/app/layout.tsx
+    "@fontsource/jetbrains-mono",
+    "@fontsource/raleway",
+    // MDX plugin names in src/lib/mdx/options.ts (Turbopack requires strings)
+    "rehype-autolink-headings",
+    "rehype-katex",
+    "rehype-pretty-code",
+    "rehype-slug",
+    // Browser bundle injected by scripts/render-diagrams.ts
+    "mermaid"
+  ],
+  // System tools used by package scripts.
+  "ignoreBinaries": ["ffmpeg", "osv-scanner", "podman"]
+}

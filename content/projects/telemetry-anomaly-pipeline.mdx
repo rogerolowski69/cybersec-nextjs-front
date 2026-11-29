@@ -1,0 +1,50 @@
+---
+title: "Network telemetry anomaly pipeline"
+slug: "telemetry-anomaly-pipeline"
+description: "A planned pipeline turning passive network logs into a short, reviewable list of unusual host behaviour."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "defensive-security"
+tags: ["detection", "anomaly-detection", "networking"]
+status: "planned"
+difficulty: "intermediate"
+demonstration: true
+featured: true
+problem: "Analysts cannot read all network metadata, and signature rules miss behaviour nobody has described yet."
+architecture: "Sensor logs are aggregated into time windows, scored by unsupervised detectors and queued for human review."
+objectives: ["Rank events so review effort is bounded.", "Record why each event was raised."]
+technologies: ["Python", "PyOD", "Zeek", "PostgreSQL"]
+related: ["labs/defensive-network-telemetry", "labs/pyod-anomaly-detection"]
+---
+
+## Intent
+
+Connect passive [network telemetry](/labs/defensive-network-telemetry/) to the
+[anomaly detection exercise](/labs/pyod-anomaly-detection/) and give an analyst a
+short, explained list to review.
+
+## Planned flow
+
+<ArchitectureDiagram
+  title="Proposed pipeline"
+  nodes={[
+    { id: "sensor", label: "Sensor logs", column: 0, row: 0 },
+    { id: "features", label: "Feature windows", column: 1, row: 0 },
+    { id: "model", label: "Detectors", column: 2, row: 0 },
+    { id: "review", label: "Analyst review", column: 3, row: 0 },
+  ]}
+  edges={[
+    { from: "sensor", to: "features" },
+    { from: "features", to: "model" },
+    { from: "model", to: "review" },
+  ]}
+/>
+
+## Privacy position
+
+Features are aggregated per host and time window. Raw logs expire on their own
+schedule, and the model store holds no payloads.
+
+<Limitations>
+This is a plan. It has not processed any traffic.
+</Limitations>

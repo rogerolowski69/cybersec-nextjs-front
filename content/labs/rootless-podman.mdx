@@ -1,0 +1,82 @@
+---
+title: "Rootless Podman hardening lab"
+slug: "rootless-podman"
+description: "User namespace mapping, a restrictive run configuration and a Quadlet unit for rootless containers."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "devsecops"
+tags: ["containers", "podman", "hardening"]
+status: "demonstration"
+difficulty: "intermediate"
+demonstration: true
+technologies: ["Podman", "systemd"]
+related: ["research/container-isolation-comparison"]
+references:
+  - title: "Podman rootless tutorial"
+    url: https://github.com/containers/podman/blob/main/docs/tutorials/rootless_tutorial.md
+  - title: "Quadlet unit reference"
+    url: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html
+---
+
+## Setup
+
+Rootless Podman runs containers as an ordinary user. It needs subordinate user and
+group ID ranges for that account.
+
+<TerminalBlock title="Check the mapping">
+
+```bash
+grep "^$USER:" /etc/subuid /etc/subgid
+podman unshare cat /proc/self/uid_map
+```
+
+</TerminalBlock>
+
+## A restrictive run
+
+Start closed and add only what the service proves it needs.
+
+```bash
+podman run --rm \
+  --read-only --tmpfs /tmp \
+  --cap-drop=all \
+  --security-opt=no-new-privileges \
+  --user 10001:10001 \
+  --network=none \
+  docker.io/library/alpine:3 id
+```
+
+## Running as a service
+
+Quadlet turns a declarative file into a systemd unit.
+
+<CodeBlock title="~/.config/containers/systemd/example.container">
+
+```ini
+[Container]
+Image=localhost/example:1
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+PublishPort=127.0.0.1:8080:8080
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+```
+
+</CodeBlock>
+
+<CollapsibleSection title="Why publish to the loopback address?">
+
+Binding to `127.0.0.1` keeps the service private to the host so that a reverse proxy
+is the only way in. Publishing without an address listens on every interface.
+
+</CollapsibleSection>
+
+<Limitations>
+Rootless containers still share the host kernel. Keep it patched, and see the
+[isolation comparison](/research/container-isolation-comparison/).
+</Limitations>

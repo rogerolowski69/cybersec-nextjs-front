@@ -1,0 +1,21 @@
+# Rootless Quadlet unit. Copy to ~/.config/containers/systemd/, then:
+#   systemctl --user daemon-reload && systemctl --user start portfolio-static
+[Unit]
+Description=Research portfolio (static, OpenResty)
+
+[Container]
+Image=localhost/research-portfolio:static
+PublishPort=127.0.0.1:8080:8080
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid,size=16m
+DropCapability=all
+NoNewPrivileges=true
+HealthCmd=wget -q -O /dev/null http://127.0.0.1:8080/healthz
+HealthInterval=30s
+
+[Service]
+Restart=on-failure
+MemoryMax=256M
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,72 @@
+---
+title: "OpenResty reverse proxy architecture"
+slug: "openresty-reverse-proxy"
+description: "TLS termination, rate limits, trusted forwarding headers and the add_header inheritance trap."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "devsecops"
+tags: ["openresty", "hardening", "networking"]
+status: "demonstration"
+difficulty: "intermediate"
+demonstration: true
+technologies: ["OpenResty", "Lua"]
+related: ["writeups/onion-service-deployment", "knowledge/hardened-django-postgresql"]
+references:
+  - title: "OpenResty documentation"
+    url: https://openresty.org/en/
+  - title: "nginx: ngx_http_headers_module"
+    url: https://nginx.org/en/docs/http/ngx_http_headers_module.html
+  - title: "nginx: ngx_http_limit_req_module"
+    url: https://nginx.org/en/docs/http/ngx_http_limit_req_module.html
+---
+
+## Role
+
+The proxy terminates TLS, limits requests, sets response headers and forwards to an
+application that listens privately.
+
+<CodeBlock title="Proxy essentials">
+
+```nginx
+upstream app { server 127.0.0.1:3000; keepalive 16; }
+
+limit_req_zone $binary_remote_addr zone=per_ip:10m rate=20r/s;
+
+server {
+    listen 443 ssl;
+    server_name example.org;
+
+    client_max_body_size 1m;
+
+    location / {
+        limit_req zone=per_ip burst=40 nodelay;
+        proxy_pass http://app;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+</CodeBlock>
+
+Overwrite `X-Forwarded-For` at the first trusted hop. Appending keeps whatever the
+client invented.
+
+## Header inheritance
+
+`add_header` directives are inherited from an outer block only when the inner block
+declares none of its own. One extra header in a `location` silently removes the
+rest, so repeat them through an `include`.
+
+## When to use Lua
+
+Use `access_by_lua_block` for decisions that need logic or shared state. Keep network
+calls on cosockets so a slow dependency does not block a worker.
+
+<Limitations>
+A proxy cannot authorise application objects. Access control still belongs in the
+application.
+</Limitations>

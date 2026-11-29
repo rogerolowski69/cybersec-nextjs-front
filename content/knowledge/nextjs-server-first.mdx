@@ -1,0 +1,63 @@
+---
+title: "Next.js server-first architecture"
+slug: "nextjs-server-first"
+description: "Server components, small client boundaries, static export limits and script policy for static pages."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "software-engineering"
+tags: ["nextjs", "typescript", "performance"]
+status: "demonstration"
+difficulty: "intermediate"
+demonstration: true
+technologies: ["Next.js", "React", "TypeScript"]
+related: ["projects/research-portfolio"]
+references:
+  - title: "Next.js: Server and Client Components"
+    url: https://nextjs.org/docs/app/getting-started/server-and-client-components
+  - title: "Next.js: static exports"
+    url: https://nextjs.org/docs/app/guides/static-exports
+  - title: "Next.js: Content Security Policy"
+    url: https://nextjs.org/docs/app/guides/content-security-policy
+---
+
+## Default to the server
+
+In the App Router, components render on the server unless a file opts into the client
+with `"use client"`. Only client modules and what they import are sent to the browser
+as code.
+
+## Keep client islands small
+
+```tsx
+// app/article/page.tsx — a server component
+import { CopyLink } from "./copy-link"; // the only client code on the page
+
+export default function Page() {
+  return (
+    <article>
+      <h1>Rendered on the server</h1>
+      <CopyLink />
+    </article>
+  );
+}
+```
+
+Pass server-rendered content into a client component as `children` instead of
+importing it there.
+
+## Static export
+
+`output: "export"` produces files any web server can host. It removes features that
+need a running server, including response headers set by Next.js, Server Actions,
+incremental regeneration and the default image optimiser.
+
+## Content Security Policy
+
+A nonce must differ per response, which forces dynamic rendering. Static pages can
+instead allow the hash of each inline script found at build time. This site does
+that.
+
+<Limitations>
+Server components reduce JavaScript, but the framework runtime still ships. Measure
+production builds.
+</Limitations>

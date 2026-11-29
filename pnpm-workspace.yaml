@@ -1,0 +1,12 @@
+# Supply-chain settings for pnpm 12.
+# Dependency lifecycle scripts run only for packages listed in allowBuilds;
+# none is listed.
+# Releases younger than three days are refused (value in minutes).
+saveExact: true
+engineStrict: true
+minimumReleaseAge: 4320
+overrides:
+  # GHSA-238p-pmpm-9mq7: rehype-katex and micromark-extension-math still ask for
+  # katex ^0.16. It renders trusted content at build time only. Drop this once
+  # both accept a patched range.
+  katex: 0.19.1

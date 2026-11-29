@@ -1,0 +1,64 @@
+---
+title: "Tor architecture and its threat models"
+slug: "tor-threat-models"
+description: "How circuits and onion services separate identity from activity, and the adversaries the design does not stop."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "privacy-engineering"
+tags: ["tor", "anonymity", "threat-modeling"]
+status: "demonstration"
+difficulty: "intermediate"
+demonstration: true
+technologies: ["Tor"]
+related: ["writeups/onion-service-deployment", "knowledge/privacy-preserving-design"]
+references:
+  - title: "Dingledine, Mathewson and Syverson, Tor: The Second-Generation Onion Router (2004)"
+    url: https://svn-archive.torproject.org/svn/projects/design-paper/tor-design.pdf
+  - title: "Tor protocol specifications"
+    url: https://spec.torproject.org/
+  - title: "Onion services overview"
+    url: https://community.torproject.org/onion-services/overview/
+---
+
+## Circuits
+
+A Tor client builds a circuit through relays, normally three for a connection to the
+ordinary internet. Each layer of encryption is removed by one relay, so no single
+relay learns both who is connecting and what they connect to.
+
+<MermaidDiagram
+  name="tor-circuit"
+  title="Three-hop circuit"
+  description="A client connects to a guard relay, which forwards to a middle relay, then an exit relay, then the destination. Traffic between exit and destination is outside Tor's encryption."
+/>
+
+The first hop, the guard, is chosen from a small set that changes rarely. This limits
+how often a client gives a new, possibly hostile, relay the chance to see its address.
+
+## Onion services
+
+Connections to an onion service stay inside the network. Client and service each
+build their own circuit and meet at a rendezvous point, so neither learns the other's
+network address, and the address itself authenticates the service's key.
+
+## What Tor does and does not defend against
+
+<ThreatModel
+  caption="Selected adversaries for a Tor user."
+  threats={[
+    { asset: "Client address", threat: "Local network observer sees traffic", mitigation: "Destination hidden by circuit encryption", residual: "Use of Tor is visible unless bridges disguise it" },
+    { asset: "Content", threat: "Exit relay reads or alters traffic", mitigation: "End-to-end TLS, or an onion service", residual: "Plain HTTP is exposed" },
+    { asset: "Anonymity", threat: "Observer of both ends correlates timing", mitigation: "Guard selection reduces exposure", residual: "Not fully prevented by design" },
+    { asset: "Identity", threat: "Application reveals who the user is", mitigation: "Tor Browser isolation and fingerprinting defences", residual: "Logins and downloaded files can identify a user" },
+  ]}
+/>
+
+<Warning>
+Routing an ordinary browser through a Tor proxy does not give the protections of Tor
+Browser. Fingerprint and state leaks remain.
+</Warning>
+
+<Limitations>
+The design paper states that a global passive adversary is outside the threat model.
+Anonymity also depends on behaviour that software cannot control.
+</Limitations>

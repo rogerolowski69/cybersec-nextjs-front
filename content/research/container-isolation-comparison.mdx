@@ -1,0 +1,64 @@
+---
+title: "Container isolation boundaries compared"
+slug: "container-isolation-comparison"
+description: "Where the security boundary sits in OCI runtimes, rootless mode, gVisor and Kata Containers, and how to choose."
+publishedAt: "2026-11-28"
+author: "Site author"
+category: "devsecops"
+tags: ["containers", "linux-kernel", "isolation"]
+status: "demonstration"
+difficulty: "intermediate"
+demonstration: true
+technologies: ["Podman", "gVisor", "Kata Containers"]
+related: ["labs/rootless-podman"]
+references:
+  - title: "NIST SP 800-190, Application Container Security Guide"
+    url: https://csrc.nist.gov/pubs/sp/800/190/final
+  - title: "gVisor documentation"
+    url: https://gvisor.dev/docs/
+  - title: "Kata Containers"
+    url: https://katacontainers.io/
+  - title: "Agache et al., Firecracker: Lightweight Virtualization (NSDI 2020)"
+    url: https://www.usenix.org/conference/nsdi20/presentation/agache
+---
+
+## The boundary in question
+
+A conventional Linux container is a process with a restricted view of the system.
+Namespaces limit what it sees, control groups limit what it consumes, and seccomp,
+capabilities and mandatory access control limit what it may ask the kernel to do. The
+kernel itself is shared, so a kernel flaw reachable from inside is a route out.
+
+Other designs move the boundary.
+
+<ComparisonTable
+  caption="Design properties of four isolation approaches. No performance is compared."
+  columns={["Approach", "Kernel seen by the workload", "Main boundary", "Typical cost"]}
+  rows={[
+    ["OCI runtime such as runc or crun", "Shared host kernel", "Namespaces, cgroups, seccomp, LSM", "Smallest"],
+    ["Rootless OCI runtime", "Shared host kernel", "As above, plus an unprivileged user namespace", "Networking and storage differences"],
+    ["gVisor", "User-space application kernel", "System calls handled before the host kernel", "System-call heavy work"],
+    ["Kata Containers", "Separate guest kernel", "Hardware virtualisation", "Memory and start-up time"],
+  ]}
+/>
+
+## What rootless changes
+
+Rootless mode maps root inside the container to an unprivileged host user. An escape
+then lands in that account rather than in host root. It does not remove the shared
+kernel, and unprivileged user namespaces expose kernel code that some distributions
+choose to restrict.
+
+## Choosing
+
+Decide from the trust you place in the workload:
+
+1. Your own reviewed service: a hardened rootless runtime is a sound default.
+2. Third-party code with network access: add a stronger boundary or a separate host.
+3. Deliberately hostile code, such as samples under analysis: use virtual machines on
+   dedicated hardware. See the [malware analysis lab](/labs/malware-analysis-lab/).
+
+<Limitations>
+This is a comparison of design, based on project documentation. Overhead depends on
+workload and configuration and must be measured on the target system.
+</Limitations>
